@@ -1066,9 +1066,10 @@ impl App {
 
     /// Delete one character, stepping back a word when the current one is empty.
     ///
-    /// Stepping back is unconditional here. Only lets you return to
-    /// a word you got wrong; if you want that, gate the `else if` on
-    /// `!self.words[self.cursor_word - 1].is_correct()`.
+    /// Only a word left wrong can be stepped back into — unfinished,
+    /// misspelled, or overflowed. A word committed correctly is locked: there
+    /// is nothing in it to fix, and backspace on the empty word after it does
+    /// nothing.
     pub fn backspace(&mut self) {
         if self.is_over() {
             return;
@@ -1080,7 +1081,7 @@ impl App {
 
         if has_typed {
             self.words[self.cursor_word].typed.pop();
-        } else if self.cursor_word > 0 {
+        } else if self.cursor_word > 0 && !self.words[self.cursor_word - 1].is_correct() {
             // Land at the end of the previous word's input rather than
             // deleting from it, so one backspace = one visible step.
             self.cursor_word -= 1;

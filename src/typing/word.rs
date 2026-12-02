@@ -63,6 +63,12 @@ impl Word {
         }
     }
 
+    /// Typed exactly as the target: every character right, none missing,
+    /// none extra.
+    pub fn is_correct(&self) -> bool {
+        self.typed == self.target
+    }
+
     /// Characters this word contributes to the score.
     ///
     /// All of them or none: a word with a mistake anywhere in it scores

@@ -56,14 +56,63 @@ fn backspace_deletes_within_a_word() {
 }
 
 #[test]
-fn backspace_on_an_empty_word_steps_back() {
+fn backspace_steps_back_into_an_unfinished_word() {
+    let mut app = app(&["cat", "dog"]);
+    type_str(&mut app, "ca ");
+    app.backspace();
+
+    // Back inside "cat", with its input intact.
+    assert_eq!(caret(&app), (0, 2));
+    assert_eq!(app.words[0].typed, "ca");
+
+    // ...and it can be finished from there.
+    type_str(&mut app, "t dog");
+    assert_eq!(app.words[0].typed, "cat");
+    assert_eq!(caret(&app), (1, 3));
+}
+
+#[test]
+fn backspace_steps_back_into_a_misspelled_word() {
+    let mut app = app(&["cat", "dog"]);
+    type_str(&mut app, "cxt ");
+    app.backspace();
+
+    assert_eq!(caret(&app), (0, 3));
+    assert_eq!(app.words[0].typed, "cxt");
+}
+
+#[test]
+fn backspace_steps_back_into_an_overflowed_word() {
+    let mut app = app(&["cat", "dog"]);
+    type_str(&mut app, "cats ");
+    app.backspace();
+
+    assert_eq!(caret(&app), (0, 4));
+}
+
+#[test]
+fn a_correct_word_is_locked_once_committed() {
     let mut app = app(&["cat", "dog"]);
     type_str(&mut app, "cat ");
     app.backspace();
 
-    // Back inside "cat", with its input intact.
-    assert_eq!(caret(&app), (0, 3));
+    // Still on "dog": "cat" was right, so there is nothing to go back for.
+    assert_eq!(caret(&app), (1, 0));
     assert_eq!(app.words[0].typed, "cat");
+}
+
+#[test]
+fn deleting_back_stops_at_the_last_correct_word() {
+    let mut app = app(&["cat", "dog", "fox"]);
+    type_str(&mut app, "cat do f");
+    for _ in 0..10 {
+        app.backspace();
+    }
+
+    // Through "f", back into "do" and through it, then blocked by "cat".
+    assert_eq!(caret(&app), (1, 0));
+    assert_eq!(app.words[0].typed, "cat");
+    assert_eq!(app.words[1].typed, "");
 }
 
 #[test]
